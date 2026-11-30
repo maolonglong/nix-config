@@ -174,6 +174,12 @@
         managesGitAndSsh = false;
         allowsInternalConfig = true;
       };
+      work-mini = {
+        username = "bytedance";
+        hostname = "F24PQGGXPJ";
+        managesGitAndSsh = false;
+        allowsInternalConfig = true;
+      };
     };
 
     linuxHomes = {

@@ -1,20 +1,20 @@
 # Host differences
 
-`personal-mba` and `work-mbp` share `modules/darwin/`, `home/base/`, and
+`personal-mba`, `work-mbp`, and `work-mini` share `modules/darwin/`, `home/base/`, and
 `home/darwin/`: the same system packages, Homebrew formulae and casks, fonts,
 macOS defaults, secrets, shell, editor and terminal setup. Generic Linux dev
 servers (`linux-dev`) share `home/base/` plus `home/linux/` via standalone
 Home Manager (`homeConfigurations`). Everything that differs lives in
 `hosts/<name>/`.
 
-| | `personal-mba` | `work-mbp` | `linux-dev` (`dev@x86_64-linux`, `dev@aarch64-linux`) |
+| | `personal-mba` | `work-mbp` / `work-mini` | `linux-dev` (`dev@x86_64-linux`, `dev@aarch64-linux`) |
 | --- | --- | --- | --- |
 | Platform | `aarch64-darwin` (`nix-darwin`) | `aarch64-darwin` (`nix-darwin`) | `x86_64-linux` / `aarch64-linux` (standalone HM) |
 | User | `chensl` | `bytedance` | `dev` |
-| Hostname | `chensl-mba`, also used as computer name and SMB name | `CRWQCPJC7G`, hostname only | Managed by the remote server |
+| Hostname | `chensl-mba`, also used as computer name and SMB name | `CRWQCPJC7G` (`work-mbp`), `F24PQGGXPJ` (`work-mini`), hostname only | Managed by the remote server |
 | Git and SSH | Managed by Home Manager (`~/.config/git/local.gitconfig` optional). Signing key stored; commits are not signed unless `-S` is passed. GitHub goes over `ssh.github.com:443` | Not managed; the company setup owns them | Git managed by Home Manager (same optional `~/.config/git/local.gitconfig` include); SSH left to the server |
 | Go | `programs.go` with `GOPRIVATE` and China `GOPROXY` mirrors | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported; `~/Library/Application Support/go/env` is left to the company | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported |
-| mise | Brew-installed; shared tools only | Brew-installed; adds `NPM_CONFIG_REGISTRY` and extra npm CLIs | `pkgs.mise` from nixpkgs; shared tools only |
+| mise | Brew-installed; shared tools only | Brew-installed; adds `NPM_CONFIG_REGISTRY` and extra npm CLIs (`work-mini` imports `work-mbp`) | `pkgs.mise` from nixpkgs; shared tools only |
 | `PATH` | Shared entries + Homebrew | Shared entries + Homebrew + `~/.bytebm/bin` | Shared entries + Nix profiles (`home/linux/default.nix`) |
 
 User, hostname (Darwin), the Git/SSH split (including `~/.gitconfig` shadow

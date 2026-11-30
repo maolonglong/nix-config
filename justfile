@@ -15,6 +15,8 @@ default_host := if local_hostname == "chensl-mba" {
   "personal-mba"
 } else if local_hostname == "CRWQCPJC7G" {
   "work-mbp"
+} else if local_hostname == "F24PQGGXPJ" {
+  "work-mini"
 } else if local_os == "linux" {
   "linux-dev-" + local_system
 } else {
@@ -37,7 +39,7 @@ eval target=default_host:
   set -euo pipefail
   target="{{target}}"
   if [[ -z "$target" ]]; then
-    printf >&2 'error: unknown local host %s; pass a target explicitly (e.g. personal-mba, work-mbp, linux-dev-x86_64-linux)\n' "{{local_hostname}}"
+    printf >&2 'error: unknown local host %s; pass a target explicitly (e.g. personal-mba, work-mbp, work-mini, linux-dev-x86_64-linux)\n' "{{local_hostname}}"
     exit 1
   fi
   case "$target" in
@@ -55,7 +57,7 @@ build host=default_host:
   #!/usr/bin/env bash
   set -euo pipefail
   if [[ -z "{{host}}" ]]; then
-    printf >&2 'error: unknown local host %s; pass a host explicitly (e.g. personal-mba, work-mbp)\n' "{{local_hostname}}"
+    printf >&2 'error: unknown local host %s; pass a host explicitly (e.g. personal-mba, work-mbp, work-mini)\n' "{{local_hostname}}"
     exit 1
   fi
   darwin-rebuild build --flake ".#{{host}}"
@@ -72,7 +74,7 @@ switch host=default_host:
   #!/usr/bin/env bash
   set -euo pipefail
   if [[ -z "{{host}}" ]]; then
-    printf >&2 'error: unknown local host %s; pass a host explicitly (e.g. personal-mba, work-mbp)\n' "{{local_hostname}}"
+    printf >&2 'error: unknown local host %s; pass a host explicitly (e.g. personal-mba, work-mbp, work-mini)\n' "{{local_hostname}}"
     exit 1
   fi
   expected=$(nix eval --raw ".#darwinConfigurations.{{host}}.config.networking.hostName")

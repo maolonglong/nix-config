@@ -12,7 +12,7 @@
 - **Shared Nix or flake changes**: run `just c` (`nix flake check --show-trace`: evaluates all Darwin and Linux targets plus pre-commit hooks); run `just b [target]` when evaluation alone cannot validate the change.
 - **Documentation-only changes**: verify the diff and any changed paths or commands; no Nix evaluation or build is required.
 
-Targets are `personal-mba`, `work-mbp`, `linux-dev-x86_64-linux`, and `linux-dev-aarch64-linux` (`dev@<arch>-linux` is also accepted on Linux). `just eval` and `just b` default by hostname on known Macs and to `linux-dev-<arch>-linux` on Linux; unknown Macs require an explicit target. Run `just --list` for other recipes (`just fmt`, `just diff`, `just brew-up`).
+Targets are `personal-mba`, `work-mbp`, `work-mini`, `linux-dev-x86_64-linux`, and `linux-dev-aarch64-linux` (`dev@<arch>-linux` is also accepted on Linux). `just eval` and `just b` default by hostname on known Macs and to `linux-dev-<arch>-linux` on Linux; unknown Macs require an explicit target. Run `just --list` for other recipes (`just fmt`, `just diff`, `just brew-up`).
 
 Stop at `just eval` or `just b`; leave `darwin-rebuild switch`, `home-manager switch`, activation commands, and `flake.lock` updates to the user unless explicitly requested.
 
