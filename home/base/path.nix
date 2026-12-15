@@ -19,6 +19,7 @@
     "$HOME/.bun/bin"
     "$HOME/.claude/local"
     "$HOME/.local/share/mise/shims"
+    "${config.xdg.dataHome}/npm-global/bin"
     "${config.home.homeDirectory}/go/bin"
   ];
 }

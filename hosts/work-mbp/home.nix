@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   pkgs,
   ...
 }: {
@@ -7,17 +8,14 @@
     ssh.enable = false;
     git.enable = false;
 
-    mise.globalConfig = {
-      env.NPM_CONFIG_REGISTRY = "http://bnpm.byted.org";
-      tools = {
-        "npm:@vecode-fe/codebase-cli" = "latest";
-        "npm:@edenx/proxy" = "latest";
-        "npm:@ies/eden-monorepo" = "latest";
-        "npm:@larksuite/cli" = "latest";
-        "npm:@fission-ai/openspec" = "latest";
-      };
+    mise.globalConfig.tools = {
+      "npm:@larksuite/cli" = "latest";
+      "npm:@fission-ai/openspec" = "latest";
     };
   };
+
+  # Internal registry and company npm CLIs live in the private `mysecrets` repo.
+  xdg.configFile."mise/conf.d/work.toml".source = "${inputs.mysecrets}/mise-work.toml";
 
   home = {
     # Not `programs.go`: it would manage ~/Library/Application Support/go/env,

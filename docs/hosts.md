@@ -14,7 +14,7 @@ Home Manager (`homeConfigurations`). Everything that differs lives in
 | Hostname | `chensl-mba`, also used as computer name and SMB name | `CRWQCPJC7G` (`work-mbp`), `F24PQGGXPJ` (`work-mini`), hostname only | Managed by the remote server |
 | Git and SSH | Managed by Home Manager (`~/.config/git/local.gitconfig` optional). Signing key stored; commits are not signed unless `-S` is passed. GitHub goes over `ssh.github.com:443` | Not managed; the company setup owns them | Git managed by Home Manager (same optional `~/.config/git/local.gitconfig` include); SSH left to the server |
 | Go | `programs.go` with `GOPRIVATE` and China `GOPROXY` mirrors | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported; `~/Library/Application Support/go/env` is left to the company | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported |
-| mise | Brew-installed; shared tools only | Brew-installed; adds `NPM_CONFIG_REGISTRY` and extra npm CLIs (`work-mini` imports `work-mbp`) | `pkgs.mise` from nixpkgs; shared tools only |
+| mise | Brew-installed; shared tools only | Brew-installed; adds extra public npm CLIs and loads internal registry/CLIs from `mysecrets` (`~/.config/mise/conf.d/work.toml`) (`work-mini` imports `work-mbp`) | `pkgs.mise` from nixpkgs; shared tools only |
 | `PATH` | Shared entries + Homebrew | Shared entries + Homebrew + `~/.bytebm/bin` | Shared entries + Nix profiles (`home/linux/default.nix`) |
 
 User, hostname (Darwin), the Git/SSH split (including `~/.gitconfig` shadow
