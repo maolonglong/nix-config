@@ -2,11 +2,11 @@
   imports = [
     ./packages.nix
     ./cli.nix
-    ./dev-tools.nix
+    ./mise.nix
     ./git.nix
     ./lazygit.nix
     ./path.nix
-    ./security.nix
+    ./gpg.nix
     ./starship.nix
     ./tmux
     ./vim.nix

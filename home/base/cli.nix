@@ -1,4 +1,6 @@
 {config, ...}: {
+  services.pueue.enable = true;
+
   programs = {
     atuin = {
       enable = true;

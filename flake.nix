@@ -64,10 +64,8 @@
     ];
     forAllSystems = lib.genAttrs supportedSystems;
 
-    # A Darwin host is `hosts/<name>/`: `vars.nix` (identity), `default.nix`
-    # (system overrides) and `home.nix` (Home Manager overrides).
-    mkDarwin = name: let
-      myvars = import ./hosts/${name}/vars.nix;
+    mkDarwin = name: {profile ? name, ...}: let
+      myvars = import ./hosts/${profile}/vars.nix;
       specialArgs = {inherit inputs myvars;};
     in
       nix-darwin.lib.darwinSystem {
@@ -94,7 +92,7 @@
               users.${myvars.username}.imports = [
                 ./home/base
                 ./home/darwin
-                ./hosts/${name}/home.nix
+                ./hosts/${profile}/home.nix
               ];
             };
           }
@@ -169,12 +167,14 @@
         allowsInternalConfig = false;
       };
       work-mbp = {
+        profile = "common/work";
         username = "bytedance";
         hostname = "CRWQCPJC7G";
         managesGitAndSsh = true;
         allowsInternalConfig = true;
       };
       work-mini = {
+        profile = "common/work";
         username = "bytedance";
         hostname = "F24PQGGXPJ";
         managesGitAndSsh = true;
@@ -198,72 +198,8 @@
         allowsInternalConfig = false;
       };
     };
-
-    hasInternalRef = home: let
-      userSurface = builtins.toJSON {
-        inherit (home.home) sessionPath sessionVariables;
-        packages = map (p: p.pname or p.name or "") home.home.packages;
-        mise = home.programs.mise.globalConfig;
-        zsh = {
-          inherit (home.programs.zsh) initContent envExtra shellAliases;
-        };
-        direnv = home.programs.direnv.config;
-        git = home.programs.git.settings;
-        ssh = home.programs.ssh.settings;
-      };
-    in
-      builtins.match ".*(byted|bytebm).*" userSurface != null;
-
-    evalDarwinConfiguration = pkgs: name: {
-      username,
-      hostname,
-      managesGitAndSsh,
-      allowsInternalConfig,
-    }: let
-      config = self.darwinConfigurations.${name}.config;
-      user = config.system.primaryUser;
-      home = config.home-manager.users.${user};
-      check = lib.assertMsg;
-    in
-      assert check (user == username) "${name}: unexpected primary user";
-      assert check (home.home.username == user) "${name}: Home Manager user differs from primary user";
-      assert check (home.home.homeDirectory == config.users.users.${user}.home) "${name}: Home Manager and system home directories differ";
-      assert check (config.networking.hostName == hostname) "${name}: unexpected hostname";
-      assert check (home.programs.git.enable == managesGitAndSsh) "${name}: unexpected Home Manager Git management";
-      assert check (home.programs.ssh.enable == managesGitAndSsh) "${name}: unexpected Home Manager SSH management";
-      assert check ((home.home.activation ? backupExistingGitconfig) == managesGitAndSsh) "${name}: unexpected ~/.gitconfig backup hook";
-      assert check (home.programs.mise.package == null) "${name}: mise must come from Homebrew on Darwin";
-      assert check (!(home.programs.atuin.enable && home.programs.fzf.enable) || home.programs.fzf.historyWidget.command == "") "${name}: fzf historyWidget must be disabled when Atuin owns Ctrl-R";
-      assert check (allowsInternalConfig || !(hasInternalRef home)) "${name}: internal company reference leaked into shared configuration";
-        pkgs.writeText "eval-${name}" (
-          builtins.unsafeDiscardStringContext
-          config.system.build.toplevel.drvPath
-        );
-
-    evalHomeConfiguration = pkgs: name: {
-      host,
-      system,
-      username,
-      managesGit,
-      allowsInternalConfig,
-    }: let
-      cfg = self.homeConfigurations.${name};
-      home = cfg.config;
-      check = lib.assertMsg;
-    in
-      assert check (home.home.username == username) "${name}: unexpected Home Manager user";
-      assert check (home.home.homeDirectory == "/home/${username}") "${name}: unexpected Home Manager home directory";
-      assert check (home.programs.git.enable == managesGit) "${name}: unexpected Home Manager Git management";
-      assert check ((home.home.activation ? backupExistingGitconfig) == managesGit) "${name}: unexpected ~/.gitconfig backup hook";
-      assert check (home.programs.mise.package != null) "${name}: mise must be installed from nixpkgs on Linux";
-      assert check (!(home.programs.atuin.enable && home.programs.fzf.enable) || home.programs.fzf.historyWidget.command == "") "${name}: fzf historyWidget must be disabled when Atuin owns Ctrl-R";
-      assert check (allowsInternalConfig || !(hasInternalRef home)) "${name}: internal company reference leaked into shared configuration";
-        pkgs.writeText "eval-${host}-${system}" (
-          builtins.unsafeDiscardStringContext
-          cfg.activationPackage.drvPath
-        );
   in {
-    darwinConfigurations = lib.genAttrs (builtins.attrNames darwinHosts) mkDarwin;
+    darwinConfigurations = lib.mapAttrs mkDarwin darwinHosts;
 
     homeConfigurations = lib.mapAttrs (_: cfg: mkLinuxHome cfg.host cfg.system) linuxHomes;
 
@@ -271,16 +207,7 @@
       pkgs = nixpkgs-darwin.legacyPackages.${system};
     in
       {pre-commit-check = preCommitChecks.${system};}
-      // lib.mapAttrs' (name: expect: {
-        name = "${name}-eval";
-        value = evalDarwinConfiguration pkgs name expect;
-      })
-      darwinHosts
-      // lib.mapAttrs' (name: expect: {
-        name = "${expect.host}-${expect.system}-eval";
-        value = evalHomeConfiguration pkgs name expect;
-      })
-      linuxHomes);
+      // import ./checks.nix {inherit self pkgs darwinHosts linuxHomes;});
 
     formatter = forAllSystems (system: nixpkgs-darwin.legacyPackages.${system}.alejandra);
 
@@ -291,6 +218,7 @@
         packages = with pkgs; [
           alejandra
           deadnix
+          gitleaks
           nil
           statix
           taplo

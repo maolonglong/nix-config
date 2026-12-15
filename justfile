@@ -83,6 +83,8 @@ switch host=default_host:
     printf >&2 'error: refusing to switch %s on host %s (expected %s)\n' "{{host}}" "$actual" "$expected"
     exit 1
   fi
+  just eval "{{host}}"
+  nix build --no-link ".#darwinConfigurations.{{host}}.system"
   sudo darwin-rebuild switch --flake ".#{{host}}"
 
 [group('system')]
@@ -122,6 +124,7 @@ switch target=default_host:
   case "$target" in
     linux-dev-*) target="dev@${target#linux-dev-}" ;;
   esac
+  just eval "$target"
   home-manager switch --flake ".#${target}"
 
 [group('system')]
@@ -146,3 +149,39 @@ gc:
 [group('flake')]
 up *input:
   nix flake update {{input}}
+
+# Install missing tools without loading the current project's mise config.
+[group('system')]
+tools:
+  mise -C "$HOME" install
+
+# Upgrade tools requested by the global mise config.
+[group('system')]
+mise-up:
+  mise -C "$HOME" upgrade --global
+
+# Activate first so mise sees the new configuration.
+[group('system')]
+sync target=default_host: (switch target) tools
+
+# Standalone fallback when private flake inputs are unavailable.
+[group('verify')]
+lint:
+  #!/usr/bin/env bash
+  set -eu
+  status=0
+  check_tool() {
+    if command -v "$1" >/dev/null; then
+      "$@" || status=1
+    else
+      echo "Unavailable: $1" >&2
+      status=1
+    fi
+  }
+  check_tool alejandra --check .
+  check_tool deadnix --fail
+  check_tool statix check
+  check_tool typos
+  git ls-files -z -- "*.toml" | xargs -0 taplo fmt --check || status=1
+  check_tool gitleaks dir --redact
+  exit "$status"

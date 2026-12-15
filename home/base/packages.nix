@@ -1,6 +1,7 @@
 {pkgs, ...}: {
   home.packages = with pkgs; [
     # Everyday CLI
+    age
     gh
     jq
     tldr

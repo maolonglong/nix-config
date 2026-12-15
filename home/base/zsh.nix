@@ -24,8 +24,7 @@
     # Order 990: after fzf (910) so these bindings are not reset, and before
     # Atuin (1000). Ctrl-R is left unset here. Do not emit DECSCUSR cursor
     # sequences: Ghostty cursor-style = block, and shell-integration-features
-    # includes no-cursor. Oh My Zsh only changed the cursor when
-    # VI_MODE_SET_CURSOR=true, which this config never set.
+    # includes no-cursor.
     initContent = lib.mkOrder 990 ''
       if [ -n "$REX_BIN_DIR" ]; then
         export PATH="$REX_BIN_DIR:$PATH"

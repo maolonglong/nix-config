@@ -1,6 +1,4 @@
 {config, ...}: {
-  services.pueue.enable = true;
-
   # Keep ad-hoc `npm install -g` packages out of mise's per-version Node
   # directories so they survive Node upgrades.
   home.sessionVariables.NPM_CONFIG_PREFIX = "${config.xdg.dataHome}/npm-global";

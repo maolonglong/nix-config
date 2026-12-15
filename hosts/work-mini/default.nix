@@ -2,7 +2,7 @@ let
   hostname = "F24PQGGXPJ";
 in {
   imports = [
-    ../work-mbp/secrets.nix
+    ../common/work/secrets.nix
   ];
 
   networking.hostName = hostname;

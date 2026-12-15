@@ -1,3 +1,38 @@
 # nix-config
 
-DON'T USE unless you're chensl.
+Personal configuration. Run the commands from this checkout as the target user.
+Start with Nix, flakes and the Nix CLI enabled. The private `mysecrets` input
+requires GitHub SSH access before the managed SSH configuration exists.
+
+## First Mac activation
+
+Install the Xcode Command Line Tools and Homebrew first. Register the Mac's
+SSH host public key in `nix-secrets` and re-encrypt its secrets before deploying.
+The locked input must include that change. Back up existing dotfiles and
+review unmanaged Homebrew apps first because activation runs Brew cleanup with zap.
+
+Build as the user who can fetch the private input. The built system supplies
+`darwin-rebuild` even on a Mac without an existing nix-darwin installation.
+
+```sh
+host=work-mbp # Select the matching darwinConfigurations entry.
+nix build ".#darwinConfigurations.$host.system"
+sudo ./result/sw/bin/darwin-rebuild switch --flake ".#$host"
+```
+
+On work Macs, initialize Kerberos with `kinit --keychain` in the login session.
+
+## First Linux activation
+
+Use the `dev` account with home directory `/home/dev`.
+
+```sh
+nix build ".#homeConfigurations.dev@$(uname -m)-linux.activationPackage"
+./result/activate
+```
+
+## After activation
+
+Open a fresh login shell and run `just tools`. Later, `just sync` applies
+the configuration and installs missing mise tools. Upgrades are separate.
+Run `just --list` for maintenance commands.

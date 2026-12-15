@@ -31,10 +31,9 @@ in {
     ];
 
     brews = [
-      # `brew install`
-      "wget" # download tool
+      "wget"
       "curl" # no not install curl via nixpkgs, it's not working well on macOS!
-      "aria2" # download tool
+      "aria2"
 
       # commands like `gsed` `gtar` are required by some tools
       "gnu-sed"
@@ -51,7 +50,6 @@ in {
       "mole"
     ];
 
-    # `brew install --cask`
     casks = [
       "battery"
       "ghostty"
