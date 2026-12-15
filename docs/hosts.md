@@ -12,10 +12,11 @@ Home Manager (`homeConfigurations`). Everything that differs lives in
 | Platform | `aarch64-darwin` (`nix-darwin`) | `aarch64-darwin` (`nix-darwin`) | `x86_64-linux` / `aarch64-linux` (standalone HM) |
 | User | `chensl` | `bytedance` | `dev` |
 | Hostname | `chensl-mba`, also used as computer name and SMB name | `CRWQCPJC7G` (`work-mbp`), `F24PQGGXPJ` (`work-mini`), hostname only | Managed by the remote server |
-| Git and SSH | Managed by Home Manager (`~/.config/git/local.gitconfig` optional). Signing key stored; commits are not signed unless `-S` is passed. GitHub goes over `ssh.github.com:443` | Not managed; the company setup owns them | Git managed by Home Manager (same optional `~/.config/git/local.gitconfig` include); SSH left to the server |
-| Go | `programs.go` with `GOPRIVATE` and China `GOPROXY` mirrors | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported; `~/Library/Application Support/go/env` is left to the company | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported |
-| mise | Brew-installed; shared tools only | Brew-installed; adds extra public npm CLIs and loads internal registry/CLIs from `mysecrets` (`~/.config/mise/conf.d/work.toml`) (`work-mini` imports `work-mbp`) | `pkgs.mise` from nixpkgs; shared tools only |
+| Git and SSH | Managed by Home Manager (`~/.config/git/local.gitconfig` optional). Signing key stored; commits are not signed unless `-S` is passed. GitHub goes over `ssh.github.com:443` | Managed by Home Manager; includes encrypted company Git/SSH configs from `mysecrets` via agenix (`/run/agenix/git-work.gitconfig`, `/run/agenix/ssh-work.conf`), plus OrbStack and optional local overrides | Git managed by Home Manager (same optional `~/.config/git/local.gitconfig` include); SSH left to the server |
+| Go | `programs.go` with `GOPRIVATE` and China `GOPROXY` mirrors | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported; `~/Library/Application Support/go/env` symlinked to agenix `/run/agenix/go-work.env` (`~/.netrc` stays runtime-managed) | `go_1_27` as a plain package, `GOPATH` and `GOBIN` exported |
+| mise | Brew-installed; shared tools only | Brew-installed; adds extra public npm CLIs and symlinks `~/.config/mise/conf.d/work.toml` to agenix `/run/agenix/mise-work.toml` (`work-mini` imports `work-mbp`) | `pkgs.mise` from nixpkgs; shared tools only |
 | `PATH` | Shared entries + Homebrew | Shared entries + Homebrew + `~/.bytebm/bin` | Shared entries + Nix profiles (`home/linux/default.nix`) |
+| Work secrets & Kerberos | None (shared `nix-access-tokens` only) | Extra work agenix secrets (`hosts/work-mbp/secrets.nix`) and `launchd.agents.kinit-refresh` reading `/run/agenix/kinit-work.env` | N/A |
 
 User, hostname (Darwin), the Git/SSH split (including `~/.gitconfig` shadow
 protection), `mise` package ownership (Homebrew on Darwin, nixpkgs on Linux),

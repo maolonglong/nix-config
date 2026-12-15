@@ -24,12 +24,12 @@ Done when every changed file is mapped to an area and every finding carries a pr
 
 - Home Manager tracks `master`, nix-darwin and nixpkgs track unstable, so options get renamed under you. `4b4277d2` moved ssh `matchBlocks` to `settings`; HM now renames `fileWidgetCommand` to `fileWidget.command`. Confirm each option exists in the pinned source.
 - Input branches move together. `2f39abf8` fixed a nix-darwin branch that disagreed with nixpkgs. `agenix` is pinned to its `0.18.0` release tag while `nixpkgs-darwin`, `nix-darwin`, and `home-manager` track unstable/`master`, so flag unintended `ref` changes and any `stateVersion` bump (`system.stateVersion`, HM `stateVersion`).
-- `home/base/git.nix` sets `programs.git.enable` with `lib.mkDefault` so `work-mbp` can disable it. A priority change there breaks the work host.
+- `home/base/git.nix` sets `programs.git.enable` and `programs.git.signing.key` with `lib.mkDefault` so hosts can override them cleanly. A priority change there breaks host overrides.
 
 ## Multi-host, shared base
 
 - Users differ (`chensl`, `bytedance`, `dev`). Derive paths from `myvars.username`, `config.home.homeDirectory`, or `config.home.profileDirectory`; a literal path went stale in `da99b296`. Do not set `home.username` or `home.homeDirectory` in `home/` (Darwin derives them from `users.users`; Linux sets them in `mkLinuxHome`).
-- `work-mbp` disables `programs.git` and `programs.ssh`, so a shared change to either lands on `personal-mba` and `linux-dev` only. Confirm that is intended.
+- `work-mbp` and `work-mini` layer encrypted company Git/SSH/Go/mise/kinit settings via agenix (`/run/agenix/*`) on top of the shared modules; verify no company-specific identifiers enter `home/` or the Nix store.
 - Per-host expectations (primary user, hostname, git/ssh management, `~/.gitconfig` backup hook scoping, user/home agreement, `mise` package ownership, Atuin/fzf Ctrl-R exclusion, and no `byted`/`bytebm` leak onto non-internal hosts) are asserted in `darwinHosts` / `linuxHomes` checks in `flake.nix` and run by `just c` / `just eval`. A diff that edits an expectation and its host module together needs a reason; one that edits only the assertion is suspect.
 - Placement follows `docs/hosts.md` (`home/base/`, `home/darwin/`, `home/linux/`, `hosts/<name>/`); anything internal to the company in `home/` or Darwin-only in `home/base/` is a finding.
 - After touching `programs.mise.globalConfig`, evaluate the merged result: `nix eval .#darwinConfigurations.work-mbp.config.home-manager.users.bytedance.programs.mise.globalConfig.tools --json`.

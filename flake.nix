@@ -171,13 +171,13 @@
       work-mbp = {
         username = "bytedance";
         hostname = "CRWQCPJC7G";
-        managesGitAndSsh = false;
+        managesGitAndSsh = true;
         allowsInternalConfig = true;
       };
       work-mini = {
         username = "bytedance";
         hostname = "F24PQGGXPJ";
-        managesGitAndSsh = false;
+        managesGitAndSsh = true;
         allowsInternalConfig = true;
       };
     };

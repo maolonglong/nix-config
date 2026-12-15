@@ -1,5 +1,6 @@
 {
   username = "bytedance";
   userfullname = "Shaolong Chen";
-  useremail = "chenshaolong.1016@bytedance.com";
+  # Work Git identity is supplied via encrypted git-work.gitconfig.age.
+  useremail = null;
 }

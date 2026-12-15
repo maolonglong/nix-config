@@ -13,8 +13,7 @@
   };
 in {
   # `programs.git` writes `~/.config/git/config`; a stray `~/.gitconfig` would
-  # silently shadow it. Guarded on `programs.git.enable` so `work-mbp`'s
-  # company-managed `~/.gitconfig` is left untouched.
+  # silently shadow it.
   home.activation.backupExistingGitconfig = lib.mkIf config.programs.git.enable (
     lib.hm.dag.entryAfter ["writeBoundary"] ''
       if [[ -e "$HOME/.gitconfig" ]]; then
@@ -27,48 +26,51 @@ in {
 
   programs.git = {
     enable = lib.mkDefault true;
-    signing.key = "80263B1A6D611DE4";
+    signing.key = lib.mkDefault "80263B1A6D611DE4";
     includes = [
       {
         path = "~/.config/git/local.gitconfig";
       }
     ];
 
-    settings = {
-      user = {
-        name = myvars.userfullname;
-        email = myvars.useremail;
+    settings =
+      lib.optionalAttrs (myvars.useremail != null) {
+        user = {
+          name = myvars.userfullname;
+          email = myvars.useremail;
+        };
+      }
+      // {
+        branch.sort = "-committerdate";
+        color.ui = true;
+        column.ui = "auto";
+        core.editor = "vim";
+        fetch = {
+          prune = true;
+          pruneTags = true;
+          all = true;
+        };
+        help.autocorrect = "prompt";
+        init.defaultBranch = "main";
+        log.date = "format-local:%Y-%m-%d %H:%M:%S";
+        merge.conflictstyle = "zdiff3";
+        pull.rebase = true;
+        push = {
+          default = "simple";
+          autoSetupRemote = true;
+          followTags = true;
+        };
+        rebase = {
+          autoSquash = true;
+          autoStash = true;
+          updateRefs = true;
+        };
+        rerere = {
+          enabled = true;
+          autoupdate = true;
+        };
+        tag.sort = "version:refname";
       };
-      branch.sort = "-committerdate";
-      color.ui = true;
-      column.ui = "auto";
-      core.editor = "vim";
-      fetch = {
-        prune = true;
-        pruneTags = true;
-        all = true;
-      };
-      help.autocorrect = "prompt";
-      init.defaultBranch = "main";
-      log.date = "format-local:%Y-%m-%d %H:%M:%S";
-      merge.conflictstyle = "zdiff3";
-      pull.rebase = true;
-      push = {
-        default = "simple";
-        autoSetupRemote = true;
-        followTags = true;
-      };
-      rebase = {
-        autoSquash = true;
-        autoStash = true;
-        updateRefs = true;
-      };
-      rerere = {
-        enabled = true;
-        autoupdate = true;
-      };
-      tag.sort = "version:refname";
-    };
 
     lfs.enable = true;
 
