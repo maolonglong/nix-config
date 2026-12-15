@@ -108,10 +108,10 @@
     "mysecrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797322619,
-        "narHash": "sha256-AhWQq+Ybb+0E7uzR8f4r0U1o/tdTeUUttX0nJS6N5lE=",
+        "lastModified": 1797328509,
+        "narHash": "sha256-4XWUXck1Y45dYB/j9g0BCyc7B4c4ZvYY8t+GB6obp+s=",
         "ref": "refs/heads/main",
-        "rev": "0316c2a00c49bf620e967668e9e76cd5ec4ff085",
+        "rev": "00098232bca9c18cf12620170f7ecc90df4fe5fc",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/maolonglong/nix-secrets.git"
