@@ -35,6 +35,7 @@
     ipcalc
     mutagen
     cloudflared
+    google-cloud-sdk
 
     # Build and measure
     gnumake
