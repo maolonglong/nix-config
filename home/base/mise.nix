@@ -20,6 +20,7 @@
         "npm:@obelisk-apps/cli" = "latest";
         "npm:@openai/codex" = "latest";
         "npm:agent-browser" = "latest";
+        "npm:cf" = "latest";
         pnpm = "12";
       };
     };
