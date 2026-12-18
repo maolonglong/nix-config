@@ -5,6 +5,13 @@
   pkgs,
   ...
 }: let
+  # LazyGit owns the terminal, so Delta cannot query its background over pipes.
+  defaults =
+    if pkgs.stdenv.hostPlatform.isDarwin
+    then "/usr/bin/defaults"
+    else if myvars.isOrbStack or false
+    then "/usr/local/bin/macctl run /mnt/mac/usr/bin/defaults"
+    else null;
   catppuccinDelta = pkgs.fetchFromGitHub {
     owner = "catppuccin";
     repo = "delta";
@@ -90,10 +97,10 @@ in {
       paths = [pkgs.delta];
       nativeBuildInputs = [pkgs.makeWrapper];
       postBuild =
-        if pkgs.stdenv.hostPlatform.isDarwin
+        if defaults != null
         then ''
           wrapProgram $out/bin/delta \
-            --run 'if /usr/bin/defaults read -g AppleInterfaceStyle >/dev/null 2>&1; then set -- --features=catppuccin-mocha "$@"; else set -- --features=catppuccin-latte "$@"; fi' \
+            --run 'if ${defaults} read -g AppleInterfaceStyle </dev/null >/dev/null 2>&1; then set -- --features=catppuccin-mocha "$@"; else set -- --features=catppuccin-latte "$@"; fi' \
             --add-flags "--config ${catppuccinDelta}/catppuccin.gitconfig"
         ''
         else ''
