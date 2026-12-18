@@ -24,15 +24,23 @@ On work Macs, initialize Kerberos with `kinit --keychain` in the login session.
 
 ## OrbStack on Apple Silicon
 
-From a Mac with OrbStack and a GitHub SSH agent, run `just orb-create`.
+From a work Mac with OrbStack and a GitHub SSH agent, run `just orb-create`.
 This creates a trusted Debian 13 arm64 machine named `orb-dev` with the
 default user `user`. OrbStack shares Mac files and forwards the SSH agent.
 The bootstrap clones the published repository into `/home/user/code/nix-config`.
 Use `just orb-bootstrap` to retry initialization on an existing machine.
 
 Enter with `ssh orb-dev@orb` and keep Linux projects under `~/code`.
-Set Git identity per repository or in `~/.config/git/local.gitconfig`.
-The machine does not inherit the Mac's signing key or work credentials.
+Git, SSH, Go and mise use the Mac's agenix files through the OrbStack
+mount. The work Mac must have an active agenix generation and a readable
+`/etc/krb5.conf`. Run `just orb-bootstrap` once when upgrading an existing
+machine to this work profile, before using `just orb-sync`.
+
+Run `kinit-work` inside Debian and enter the password locally. Verify with
+`klist -s`. Debian keeps its own ticket cache. The user timer runs
+`kinit -R` hourly while the cache is valid. The KDC decides whether to
+grant the requested seven-day renewal window. Repeat `kinit-work` after
+expiry or if the KDC disallows renewal.
 
 Debian supplies Zsh, Nix and the native compiler. Home Manager supplies
 shell configuration and CLI tools. mise installs Go, Node and agent CLIs.

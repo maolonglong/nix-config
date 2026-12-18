@@ -75,7 +75,10 @@
     home = cfg.config;
     check = lib.assertMsg;
   in
-    assert check (!home.programs.ssh.enable) "${name}: SSH belongs to the Linux host";
+    assert check (home.programs.ssh.enable == allowsInternalConfig) "${name}: unexpected Linux SSH management";
+    assert check ((builtins.elem "/mnt/mac/run/agenix/git-work.gitconfig" (map (i: i.path) home.programs.git.includes)) == allowsInternalConfig) "${name}: unexpected work Git include";
+    assert check ((builtins.elem "/mnt/mac/run/agenix/ssh-work.conf" home.programs.ssh.includes) == allowsInternalConfig) "${name}: unexpected work SSH include";
+    assert check ((home.systemd.user.timers ? kinit-refresh) == allowsInternalConfig) "${name}: unexpected Kerberos timer";
     assert check (home.home.username == username) "${name}: unexpected Home Manager user";
     assert check (home.home.homeDirectory == "/home/${username}") "${name}: unexpected Home Manager home directory";
     assert check (home.programs.git.enable == managesGit) "${name}: unexpected Home Manager Git management";

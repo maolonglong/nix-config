@@ -3,6 +3,11 @@
   pkgs,
   ...
 }: {
+  imports = [
+    ../common/work/development.nix
+    ./kerberos.nix
+  ];
+
   home.packages = with pkgs; [
     strace
     lsof
@@ -14,14 +19,14 @@
   home.sessionVariables = {
     EDITOR = "vim";
     VISUAL = "vim";
-    GOPATH = "$HOME/go";
+    GOENV = "/mnt/mac/run/agenix/go-work.env";
   };
 
   programs = {
     git = {
-      signing.key = null;
       settings.user.useConfigOnly = true;
     };
+    ssh.settings."github.com".HostKeyAlias = "github.com";
     mise.globalConfig.tools = {
       go = "1.27";
       # Limit the low-download exception to the version verified on macOS.

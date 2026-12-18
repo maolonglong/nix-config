@@ -7,7 +7,17 @@ cd "$HOME"
 sudo apt-get update
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y \
   ca-certificates curl git openssh-client sudo zsh locales build-essential \
-  pkg-config libssl-dev xz-utils unzip nix-bin nix-setup-systemd
+  pkg-config libssl-dev xz-utils unzip nix-bin nix-setup-systemd krb5-user
+
+# macOS agenix uses an absolute /run/agenix.d/<generation> symlink.
+echo 'L /run/agenix.d - - - - /mnt/mac/run/agenix.d' | sudo tee /etc/tmpfiles.d/orb-work.conf >/dev/null
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/orb-work.conf
+for file in /mnt/mac/run/agenix/{git-work.gitconfig,ssh-work.conf,kinit-work.env,go-work.env,mise-work.toml} /mnt/mac/etc/krb5.conf; do
+  if [[ ! -r "$file" ]]; then
+    echo "Missing work Mac configuration: $file" >&2
+    exit 1
+  fi
+done
 sudo usermod -aG nix-users -s /usr/bin/zsh user
 features='experimental-features = nix-command flakes'
 if ! grep -Fxq "$features" /etc/nix/nix.conf; then

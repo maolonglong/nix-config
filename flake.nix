@@ -188,7 +188,7 @@
         system = "aarch64-linux";
         username = "user";
         managesGit = true;
-        allowsInternalConfig = false;
+        allowsInternalConfig = true;
       };
       "dev@x86_64-linux" = {
         host = "linux-dev";
