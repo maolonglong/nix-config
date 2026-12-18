@@ -33,14 +33,18 @@ Use `just orb-bootstrap` to retry initialization on an existing machine.
 Enter with `ssh orb-dev@orb` and keep Linux projects under `~/code`.
 Git, SSH, Go and mise use the Mac's agenix files through the OrbStack
 mount. The work Mac must have an active agenix generation and a readable
-`/etc/krb5.conf`. Run `just orb-bootstrap` once when upgrading an existing
-machine to this work profile, before using `just orb-sync`.
+`/etc/krb5.conf`. Activate the work Mac first so agenix supplies the current keytab. When
+upgrading an existing machine, rerun `just orb-bootstrap` to install kstart.
+The Debian user timer checks on startup and every 30 minutes. It leaves
+tickets with at least three hours remaining alone, tries renewal first,
+then uses the mounted keytab to acquire a fresh ticket if necessary.
+Verify with `klist -s` and `systemctl --user status kinit-refresh.timer`.
 
-Run `kinit-work` inside Debian and enter the password locally. Verify with
-`klist -s`. Debian keeps its own ticket cache. The user timer runs
-`kinit -R` hourly while the cache is valid. The KDC decides whether to
-grant the requested seven-day renewal window. Repeat `kinit-work` after
-expiry or if the KDC disallows renewal.
+After a password change, replace `kinit-work.keytab.age` for the two work
+Mac recipients, update the mysecrets input and activate the Mac. A rejected
+keytab pauses further keytab logins until replacement. To recover manually
+run `kinit-work` inside Debian. After replacing the keytab, run
+`systemctl --user start kinit-refresh.service` to check immediately.
 
 Debian supplies Zsh, Nix and the native compiler. Home Manager supplies
 shell configuration and CLI tools. mise installs Go, Node and agent CLIs.

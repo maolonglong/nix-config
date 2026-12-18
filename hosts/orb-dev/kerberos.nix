@@ -1,4 +1,5 @@
 {pkgs, ...}: let
+  refresh = pkgs.writeShellScript "kinit-refresh" (builtins.readFile ./kinit-refresh.sh);
   krb5Config = "/mnt/mac/etc/krb5.conf";
 in {
   home.sessionVariables.KRB5_CONFIG = krb5Config;
@@ -13,17 +14,20 @@ in {
 
   systemd.user = {
     services.kinit-refresh = {
-      Unit.Description = "Renew an existing Debian Kerberos ticket";
+      Unit.Description = "Renew or acquire a work Kerberos ticket";
       Service = {
         Type = "oneshot";
         Environment = "KRB5_CONFIG=${krb5Config}";
-        ExecCondition = "/usr/bin/klist -s";
-        ExecStart = "/usr/bin/kinit -R";
+        StateDirectory = "kinit-refresh";
+        ExecStart = refresh;
       };
     };
     timers.kinit-refresh = {
-      Unit.Description = "Check Kerberos renewal hourly";
-      Timer.OnCalendar = "hourly";
+      Unit.Description = "Check Kerberos tickets every 30 minutes";
+      Timer = {
+        OnStartupSec = "1min";
+        OnCalendar = "*-*-* *:00,30:00";
+      };
       Install.WantedBy = ["timers.target"];
     };
   };
