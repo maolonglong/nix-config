@@ -1,6 +1,7 @@
 {
   config,
   osConfig,
+  pkgs,
   lib,
   ...
 }: let
@@ -16,5 +17,6 @@ in {
   home = {
     file."Library/Application Support/go/env".source =
       config.lib.file.mkOutOfStoreSymlink secrets."go-work.env".path;
+    packages = [pkgs.go_1_27];
   };
 }

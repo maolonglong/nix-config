@@ -14,7 +14,6 @@
     enableNushellIntegration = false;
     globalConfig = {
       tools = {
-        go = "1.27";
         bun = "1";
         node = "24";
         "npm:@earendil-works/pi-coding-agent" = "latest";

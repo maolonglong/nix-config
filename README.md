@@ -73,16 +73,10 @@ nix build ".#homeConfigurations.dev@$(uname -m)-linux.activationPackage"
 
 Open a fresh login shell and run `just tools`. Later, `just sync` applies
 the configuration and installs missing mise tools. Upgrades are separate.
-Go 1.27 comes from mise on all targets. Run `just --list` for maintenance
-commands.
+Run `just --list` for maintenance commands.
 
 On work hosts, verify the SSH host key with `ssh devbox true` first.
 Home Manager owns the Atuin config and SSH tunnel (launchd on port 18889,
 systemd on port 18888). Back up unmanaged Atuin config files before the
 first switch. Keep the data directories intact. On a new machine sign in
 with `atuin login` and verify with `atuin sync`.
-
-Run `just skills` to install missing public Codex skills via npx, or
-`just skills-up` to refresh the sources in `home/base/skills.txt`.
-These commands follow upstream repositories. Activation never runs them.
-Private and local skills are managed separately.

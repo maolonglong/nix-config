@@ -29,6 +29,7 @@
     };
     ssh.settings."github.com".HostKeyAlias = "github.com";
     mise.globalConfig.tools = {
+      go = "1.27";
       # Limit the low-download exception to the version verified on macOS.
       "npm:@obelisk-apps/cli" = lib.mkForce {
         version = "0.4.0";

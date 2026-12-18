@@ -213,11 +213,3 @@ orb-sync:
 [macos]
 orb-doctor:
   orb -m orb-dev zsh -lc 'cd ~/code/nix-config && bash hosts/orb-dev/doctor.sh'
-
-[group('system')]
-skills:
-  bash home/base/skills.sh install
-
-[group('system')]
-skills-up:
-  bash home/base/skills.sh upgrade
