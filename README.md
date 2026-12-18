@@ -4,6 +4,10 @@ Personal configuration. Run the commands from this checkout as the target user.
 Start with Nix, flakes and the Nix CLI enabled. The private `mysecrets` input
 requires GitHub SSH access before the managed SSH configuration exists.
 
+Before activating, move any existing `~/.gitconfig` aside and merge the
+settings you want into `~/.config/git/local.gitconfig`. Activation stops
+if the old path exists and leaves existing backups untouched.
+
 ## First Mac activation
 
 Install the Xcode Command Line Tools and Homebrew first. Register the Mac's
@@ -41,8 +45,11 @@ then uses the mounted keytab to acquire a fresh ticket if necessary.
 Verify with `klist -s` and `systemctl --user status kinit-refresh.timer`.
 
 After a password change, replace `kinit-work.keytab.age` for the two work
-Mac recipients, update the mysecrets input and activate the Mac. A rejected
-keytab pauses further keytab logins until replacement. To recover manually
+Mac recipients, update the mysecrets input and activate the Mac, then run
+`just orb-sync`. The timer identifies a replacement by the locked ciphertext
+digest. An authentication rejection pauses keytab logins immediately.
+Unclassified failures pause after three attempts. Network failures retry
+on the next timer tick. To recover manually
 run `kinit-work` inside Debian. After replacing the keytab, run
 `systemctl --user start kinit-refresh.service` to check immediately.
 
@@ -50,7 +57,8 @@ Debian supplies Zsh, Nix and the native compiler. Home Manager supplies
 shell configuration and CLI tools. mise installs Go, Node and agent CLIs.
 After pushing changes, run `just orb-sync` on the Mac to fast-forward the
 Linux checkout and run `just sync`. For local edits run `just sync` in the
-Linux checkout directly.
+Linux checkout directly. Run `just orb-doctor` on the Mac to check the mount,
+login and non-interactive shells, ticket, timer and Atuin tunnel.
 
 ## First Linux activation on other hosts
 
@@ -65,4 +73,16 @@ nix build ".#homeConfigurations.dev@$(uname -m)-linux.activationPackage"
 
 Open a fresh login shell and run `just tools`. Later, `just sync` applies
 the configuration and installs missing mise tools. Upgrades are separate.
-Run `just --list` for maintenance commands.
+Go 1.27 comes from mise on all targets. Run `just --list` for maintenance
+commands.
+
+On work hosts, verify the SSH host key with `ssh devbox true` first.
+Home Manager owns the Atuin config and SSH tunnel (launchd on port 18889,
+systemd on port 18888). Back up unmanaged Atuin config files before the
+first switch. Keep the data directories intact. On a new machine sign in
+with `atuin login` and verify with `atuin sync`.
+
+Run `just skills` to install missing public Codex skills via npx, or
+`just skills-up` to refresh the sources in `home/base/skills.txt`.
+These commands follow upstream repositories. Activation never runs them.
+Private and local skills are managed separately.

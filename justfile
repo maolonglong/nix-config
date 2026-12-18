@@ -207,4 +207,17 @@ orb-bootstrap:
 [macos]
 [group('orb')]
 orb-sync:
-  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && git pull --ff-only && just sync'
+  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && git pull --ff-only && bash hosts/orb-dev/doctor.sh preflight && just sync'
+
+[group('orb')]
+[macos]
+orb-doctor:
+  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && bash hosts/orb-dev/doctor.sh'
+
+[group('system')]
+skills:
+  bash home/base/skills.sh install
+
+[group('system')]
+skills-up:
+  bash home/base/skills.sh upgrade

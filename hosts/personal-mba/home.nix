@@ -24,6 +24,7 @@
 
   programs.go = {
     enable = true;
+    package = null;
     env.GOPRIVATE = [
       "github.com/maolonglong"
       "go.chensl.me"

@@ -4,7 +4,8 @@
   ...
 }: {
   imports = [
-    ../common/work/development.nix
+    (import ../common/work/development.nix {secretPath = name: "/mnt/mac/run/agenix/${name}";})
+    ../common/work/atuin.nix
     ./kerberos.nix
   ];
 
@@ -28,7 +29,6 @@
     };
     ssh.settings."github.com".HostKeyAlias = "github.com";
     mise.globalConfig.tools = {
-      go = "1.27";
       # Limit the low-download exception to the version verified on macOS.
       "npm:@obelisk-apps/cli" = lib.mkForce {
         version = "0.4.0";

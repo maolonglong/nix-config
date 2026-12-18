@@ -1,8 +1,7 @@
 {
-  config,
-  lib,
-  myvars,
   pkgs,
+  myvars,
+  lib,
   ...
 }: let
   # LazyGit owns the terminal, so Delta cannot query its background over pipes.
@@ -12,22 +11,14 @@
     else if myvars.isOrbStack or false
     then "/usr/local/bin/macctl run /mnt/mac/usr/bin/defaults"
     else null;
-  catppuccinDelta = pkgs.fetchFromGitHub {
-    owner = "catppuccin";
-    repo = "delta";
-    rev = "74b47a345638a2f19b3e5bdb9d7e4984066f9ac7";
-    hash = "sha256-NjqqB/BHqduiNWKeksiRZUMfjRUodJlsVu1yaEIZRsM=";
-  };
 in {
-  # `programs.git` writes `~/.config/git/config`; a stray `~/.gitconfig` would
-  # silently shadow it.
-  home.activation.backupExistingGitconfig = lib.mkIf config.programs.git.enable (
-    lib.hm.dag.entryAfter ["writeBoundary"] ''
-      if [[ -e "$HOME/.gitconfig" ]]; then
-        run mv $VERBOSE_ARG "$HOME/.gitconfig" "$HOME/.gitconfig.bak"
-      fi
-    ''
-  );
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    package = import ./delta.nix {inherit pkgs defaults;};
+  };
+
+  home.activation.checkLegacyGitConfig = lib.hm.dag.entryBefore ["writeBoundary"] (builtins.readFile ./check-git-config.sh);
 
   home.packages = [pkgs.git-extras];
 
@@ -87,27 +78,5 @@ in {
       "**/*.local.*"
       ".alma-snapshots"
     ];
-  };
-
-  programs.delta = {
-    enable = true;
-    enableGitIntegration = true;
-    package = pkgs.symlinkJoin {
-      name = "delta-auto-theme";
-      paths = [pkgs.delta];
-      nativeBuildInputs = [pkgs.makeWrapper];
-      postBuild =
-        if defaults != null
-        then ''
-          wrapProgram $out/bin/delta \
-            --run 'if ${defaults} read -g AppleInterfaceStyle </dev/null >/dev/null 2>&1; then set -- --features=catppuccin-mocha "$@"; else set -- --features=catppuccin-latte "$@"; fi' \
-            --add-flags "--config ${catppuccinDelta}/catppuccin.gitconfig"
-        ''
-        else ''
-          wrapProgram $out/bin/delta \
-            --add-flags "--features=catppuccin-mocha --config ${catppuccinDelta}/catppuccin.gitconfig"
-        '';
-      inherit (pkgs.delta) meta version;
-    };
   };
 }

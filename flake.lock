@@ -9,7 +9,7 @@
           "home-manager"
         ],
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -47,7 +47,7 @@
       "inputs": {
         "flake-compat": "flake-compat",
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -67,7 +67,7 @@
     "home-manager": {
       "inputs": {
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -88,7 +88,7 @@
     "mynur": {
       "inputs": {
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -108,10 +108,10 @@
     "mysecrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1797566283,
-        "narHash": "sha256-DPeN3TRHE9l/PcTB+D7Vh1CVAyGA1AuDrEjh9fullPo=",
+        "lastModified": 1797571973,
+        "narHash": "sha256-RH1lYM/Zp1eQzE5ny/1iSEHuv8SIwCferSvKbCoAVxY=",
         "ref": "refs/heads/main",
-        "rev": "cd60870eaa367a6ad45cf9860331607607dfcdff",
+        "rev": "9df46e227d992a0ad702a90d7ce0c42a985223ac",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/maolonglong/nix-secrets.git"
@@ -125,7 +125,7 @@
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -145,7 +145,7 @@
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
-          "nixpkgs-darwin"
+          "nixpkgs"
         ]
       },
       "locked": {
@@ -162,7 +162,7 @@
         "type": "github"
       }
     },
-    "nixpkgs-darwin": {
+    "nixpkgs": {
       "locked": {
         "lastModified": 1794644783,
         "narHash": "sha256-3GnIGIy15bMduoS9RnWqKTmsJLWThla42UFtm0S7+us=",
@@ -187,7 +187,7 @@
         "mysecrets": "mysecrets",
         "nix-darwin": "nix-darwin",
         "nix-index-database": "nix-index-database",
-        "nixpkgs-darwin": "nixpkgs-darwin"
+        "nixpkgs": "nixpkgs"
       }
     }
   },

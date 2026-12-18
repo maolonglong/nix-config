@@ -1,15 +1,8 @@
-{
+{secretPath}: {
   config,
   lib,
-  osConfig,
-  pkgs,
   ...
-}: let
-  secretPath = name:
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then osConfig.age.secrets.${name}.path
-    else "/mnt/mac/run/agenix/${name}";
-in {
+}: {
   programs = {
     git = {
       signing.key = null;
@@ -23,12 +16,10 @@ in {
     ssh = {
       enable = true;
       enableDefaultConfig = false;
-      includes =
-        lib.optional pkgs.stdenv.hostPlatform.isDarwin "~/.orbstack/ssh/config"
-        ++ [
-          (secretPath "ssh-work.conf")
-          "~/.ssh/config.local"
-        ];
+      includes = [
+        (secretPath "ssh-work.conf")
+        "~/.ssh/config.local"
+      ];
       settings = {
         "github.com" = {
           HostName = "ssh.github.com";

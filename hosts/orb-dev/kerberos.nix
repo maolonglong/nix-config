@@ -1,4 +1,8 @@
-{pkgs, ...}: let
+{
+  pkgs,
+  inputs,
+  ...
+}: let
   refresh = pkgs.writeShellScript "kinit-refresh" (builtins.readFile ./kinit-refresh.sh);
   krb5Config = "/mnt/mac/etc/krb5.conf";
 in {
@@ -17,7 +21,7 @@ in {
       Unit.Description = "Renew or acquire a work Kerberos ticket";
       Service = {
         Type = "oneshot";
-        Environment = "KRB5_CONFIG=${krb5Config}";
+        Environment = ["KRB5_CONFIG=${krb5Config}" "WORK_SECRETS=/mnt/mac/run/agenix" "KEYTAB_VERSION=${builtins.hashFile "sha256" "${inputs.mysecrets}/kinit-work.keytab.age"}" "PATH=/usr/bin:/bin"];
         StateDirectory = "kinit-refresh";
         ExecStart = refresh;
       };

@@ -2,16 +2,16 @@
   description = "My nix-darwin and Home Manager configuration";
 
   inputs = {
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     home-manager = {
       url = "github:nix-community/home-manager/master";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Pin to a release tag so `just up` does not advance the secrets module to
@@ -19,7 +19,7 @@
     agenix = {
       url = "github:ryantm/agenix/0.18.0";
       inputs = {
-        nixpkgs.follows = "nixpkgs-darwin";
+        nixpkgs.follows = "nixpkgs";
         darwin.follows = "nix-darwin";
         home-manager.follows = "home-manager";
       };
@@ -27,12 +27,12 @@
 
     nix-index-database = {
       url = "github:Mic92/nix-index-database";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     git-hooks = {
       url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     mysecrets = {
@@ -42,20 +42,20 @@
 
     mynur = {
       url = "github:maolonglong/nur-packages";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
   outputs = inputs @ {
     self,
-    nixpkgs-darwin,
+    nixpkgs,
     nix-darwin,
     home-manager,
     nix-index-database,
     git-hooks,
     ...
   }: let
-    inherit (nixpkgs-darwin) lib;
+    inherit (nixpkgs) lib;
     darwinSystem = "aarch64-darwin";
     supportedSystems = [
       "aarch64-darwin"
@@ -104,7 +104,7 @@
     # A standalone Linux Home Manager host is `hosts/<name>/`: `vars.nix` and `home.nix`.
     mkLinuxHome = name: linuxSystem: let
       myvars = import ./hosts/${name}/vars.nix;
-      linuxPkgs = import nixpkgs-darwin {
+      linuxPkgs = import nixpkgs {
         system = linuxSystem;
         config.allowUnfree = true;
       };
@@ -126,7 +126,7 @@
       };
 
     preCommitChecks = forAllSystems (system: let
-      pkgs = nixpkgs-darwin.legacyPackages.${system};
+      pkgs = nixpkgs.legacyPackages.${system};
     in
       git-hooks.lib.${system}.run {
         src = ./.;
@@ -155,54 +155,24 @@
         };
       });
 
-    # Facts each host must keep. They are spelled out here instead of derived
-    # from hosts/, so drift in hosts/ or flake builders fails `nix flake check`.
-    # These attrsets also name the exported configurations, so none can exist
-    # without expectations.
     darwinHosts = {
-      personal-mba = {
-        username = "chensl";
-        hostname = "chensl-mba";
-        managesGitAndSsh = true;
-        allowsInternalConfig = false;
-      };
-      work-mbp = {
-        profile = "common/work";
-        username = "bytedance";
-        hostname = "CRWQCPJC7G";
-        managesGitAndSsh = true;
-        allowsInternalConfig = true;
-      };
-      work-mini = {
-        profile = "common/work";
-        username = "bytedance";
-        hostname = "F24PQGGXPJ";
-        managesGitAndSsh = true;
-        allowsInternalConfig = true;
-      };
+      personal-mba = {};
+      work-mbp.profile = "common/work";
+      work-mini.profile = "common/work";
     };
 
     linuxHomes = {
       orb-dev = {
         host = "orb-dev";
         system = "aarch64-linux";
-        username = "user";
-        managesGit = true;
-        allowsInternalConfig = true;
       };
       "dev@x86_64-linux" = {
         host = "linux-dev";
         system = "x86_64-linux";
-        username = "dev";
-        managesGit = true;
-        allowsInternalConfig = false;
       };
       "dev@aarch64-linux" = {
         host = "linux-dev";
         system = "aarch64-linux";
-        username = "dev";
-        managesGit = true;
-        allowsInternalConfig = false;
       };
     };
   in {
@@ -211,15 +181,15 @@
     homeConfigurations = lib.mapAttrs (_: cfg: mkLinuxHome cfg.host cfg.system) linuxHomes;
 
     checks = forAllSystems (system: let
-      pkgs = nixpkgs-darwin.legacyPackages.${system};
+      pkgs = nixpkgs.legacyPackages.${system};
     in
       {pre-commit-check = preCommitChecks.${system};}
-      // import ./checks.nix {inherit self pkgs darwinHosts linuxHomes;});
+      // import ./checks {inherit self pkgs;});
 
-    formatter = forAllSystems (system: nixpkgs-darwin.legacyPackages.${system}.alejandra);
+    formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);
 
     devShells = forAllSystems (system: let
-      pkgs = nixpkgs-darwin.legacyPackages.${system};
+      pkgs = nixpkgs.legacyPackages.${system};
     in {
       default = pkgs.mkShell {
         packages = with pkgs; [
