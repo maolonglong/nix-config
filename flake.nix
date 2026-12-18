@@ -183,6 +183,13 @@
     };
 
     linuxHomes = {
+      orb-dev = {
+        host = "orb-dev";
+        system = "aarch64-linux";
+        username = "user";
+        managesGit = true;
+        allowsInternalConfig = false;
+      };
       "dev@x86_64-linux" = {
         host = "linux-dev";
         system = "x86_64-linux";

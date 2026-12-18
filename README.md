@@ -22,7 +22,25 @@ sudo ./result/sw/bin/darwin-rebuild switch --flake ".#$host"
 
 On work Macs, initialize Kerberos with `kinit --keychain` in the login session.
 
-## First Linux activation
+## OrbStack on Apple Silicon
+
+From a Mac with OrbStack and a GitHub SSH agent, run `just orb-create`.
+This creates a trusted Debian 13 arm64 machine named `orb-dev` with the
+default user `user`. OrbStack shares Mac files and forwards the SSH agent.
+The bootstrap clones the published repository into `/home/user/code/nix-config`.
+Use `just orb-bootstrap` to retry initialization on an existing machine.
+
+Enter with `ssh orb-dev@orb` and keep Linux projects under `~/code`.
+Set Git identity per repository or in `~/.config/git/local.gitconfig`.
+The machine does not inherit the Mac's signing key or work credentials.
+
+Debian supplies Zsh, Nix and the native compiler. Home Manager supplies
+shell configuration and CLI tools. mise installs Go, Node and agent CLIs.
+After pushing changes, run `just orb-sync` on the Mac to fast-forward the
+Linux checkout and run `just sync`. For local edits run `just sync` in the
+Linux checkout directly.
+
+## First Linux activation on other hosts
 
 Use the `dev` account with home directory `/home/dev`.
 

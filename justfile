@@ -17,6 +17,8 @@ default_host := if local_hostname == "chensl-mba" {
   "work-mbp"
 } else if local_hostname == "F24PQGGXPJ" {
   "work-mini"
+} else if local_hostname == "orb-dev" {
+  "orb-dev"
 } else if local_os == "linux" {
   "linux-dev-" + local_system
 } else {
@@ -185,3 +187,24 @@ lint:
   git ls-files -z -- "*.toml" | xargs -0 taplo fmt --check || status=1
   check_tool gitleaks dir --redact
   exit "$status"
+
+# Create the Debian machine and activate the published configuration.
+[macos]
+[group('orb')]
+orb-create:
+  orb create -a arm64 -u user debian:13 orb-dev
+  just orb-bootstrap
+
+# Start new sessions after changing group membership and activating Zsh.
+[macos]
+[group('orb')]
+orb-bootstrap:
+  orb -m orb-dev bash -s < hosts/orb-dev/bootstrap.sh
+  orb -m orb-dev bash -ec 'cd ~/code/nix-config && nix build .#homeConfigurations.orb-dev.activationPackage && ./result/activate'
+  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && just tools'
+
+# Pull published changes without merging divergent histories.
+[macos]
+[group('orb')]
+orb-sync:
+  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && git pull --ff-only && just sync'

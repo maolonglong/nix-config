@@ -94,7 +94,10 @@ in
   })
   darwinHosts
   // lib.mapAttrs' (name: expect: {
-    name = "${expect.host}-${expect.system}-eval";
+    name =
+      if name == expect.host
+      then "${name}-eval"
+      else "${expect.host}-${expect.system}-eval";
     value = evalHomeConfiguration name expect;
   })
   linuxHomes
