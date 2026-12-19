@@ -22,6 +22,8 @@
         "npm:agent-browser" = "latest";
         "npm:cf" = "latest";
         pnpm = "12";
+        zig = "0.17";
+        zls = "0.17";
       };
     };
   };
