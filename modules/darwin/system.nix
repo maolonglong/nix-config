@@ -16,15 +16,15 @@
 
     # The activation script runs under `set -e` and `pipefail`, so a failing
     # read must sit in a conditional: a bare command substitution aborts
-    # activation before the built-in `systemsetup -settimezone`.
+    # activation. Leave time.timeZone unset so macOS can follow the location.
     # `_timed` owns this plist; writing as root replaces it with a root-owned file.
     activationScripts.time.text = lib.mkBefore ''
       timedPlist=/private/var/db/timed/Library/Preferences/com.apple.timed
-      sudo --user=_timed -- /usr/bin/defaults write "$timedPlist" TMAutomaticTimeZoneEnabled -bool false
+      sudo --user=_timed -- /usr/bin/defaults write "$timedPlist" TMAutomaticTimeZoneEnabled -bool true
       if ! observed=$(sudo --user=_timed -- /usr/bin/defaults read "$timedPlist" TMAutomaticTimeZoneEnabled 2>/dev/null); then
         printf >&2 'warning: could not read TMAutomaticTimeZoneEnabled back; time zone activation continues\n'
-      elif [[ "$observed" != 0 ]]; then
-        printf >&2 'warning: TMAutomaticTimeZoneEnabled is %s after disabling automatic time zone\n' "$observed"
+      elif [[ "$observed" != 1 ]]; then
+        printf >&2 'warning: TMAutomaticTimeZoneEnabled is %s after enabling automatic time zone\n' "$observed"
       fi
     '';
 
@@ -87,9 +87,9 @@
         AppleSpacesSwitchOnActivate = true;
         AppleWindowTabbingMode = "always";
         # Region-derived units. Typed options; locale alone does not always rewrite them.
-        AppleMeasurementUnits = "Inches";
-        AppleMetricUnits = 0;
-        AppleTemperatureUnit = "Fahrenheit";
+        AppleMeasurementUnits = "Centimeters";
+        AppleMetricUnits = 1;
+        AppleTemperatureUnit = "Celsius";
         InitialKeyRepeat = 15;
         KeyRepeat = 2;
         NSAutomaticCapitalizationEnabled = false;
@@ -105,11 +105,9 @@
       CustomUserPreferences = {
         NSGlobalDomain = {
           WebKitDeveloperExtras = true;
-          # Preferred languages. Use zh-Hans, not zh-Hans-CN: the region suffix shows China.
-          AppleLanguages = ["en-US" "zh-Hans"];
-          # Region: United States. Locale IDs use an underscore, unlike AppleLanguages.
-          AppleLocale = "en_US";
-          AKLastLocale = "en_US";
+          AppleLanguages = ["zh-Hans-CN" "en-US"];
+          AppleLocale = "zh_CN";
+          AKLastLocale = "zh_CN";
         };
         "com.apple.desktopservices" = {
           DSDontWriteNetworkStores = true;
@@ -125,8 +123,6 @@
       };
     };
   };
-
-  time.timeZone = "America/New_York";
 
   environment.variables.EDITOR = "vim";
 }
