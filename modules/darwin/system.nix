@@ -1,8 +1,4 @@
-{
-  inputs,
-  lib,
-  ...
-}: {
+{inputs, ...}: {
   # Home Manager runs compinit after extending fpath, and Starship owns the
   # prompt, so skip the redundant system-wide compinit and prompt setup.
   programs.zsh = {
@@ -14,17 +10,13 @@
   system = {
     configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
 
-    # The activation script runs under `set -e` and `pipefail`, so a failing
-    # read must sit in a conditional: a bare command substitution aborts
-    # activation. Leave time.timeZone unset so macOS can follow the location.
+    # Leave time.timeZone unset so macOS can follow the location. This runs
+    # under `set -e` before Homebrew and Home Manager, so a failed write must
+    # not abort activation.
     # `_timed` owns this plist; writing as root replaces it with a root-owned file.
-    activationScripts.time.text = lib.mkBefore ''
-      timedPlist=/private/var/db/timed/Library/Preferences/com.apple.timed
-      sudo --user=_timed -- /usr/bin/defaults write "$timedPlist" TMAutomaticTimeZoneEnabled -bool true
-      if ! observed=$(sudo --user=_timed -- /usr/bin/defaults read "$timedPlist" TMAutomaticTimeZoneEnabled 2>/dev/null); then
-        printf >&2 'warning: could not read TMAutomaticTimeZoneEnabled back; time zone activation continues\n'
-      elif [[ "$observed" != 1 ]]; then
-        printf >&2 'warning: TMAutomaticTimeZoneEnabled is %s after enabling automatic time zone\n' "$observed"
+    activationScripts.time.text = ''
+      if ! sudo --user=_timed -- /usr/bin/defaults write /private/var/db/timed/Library/Preferences/com.apple.timed TMAutomaticTimeZoneEnabled -bool true; then
+        echo >&2 'warning: could not enable automatic time zone'
       fi
     '';
 
