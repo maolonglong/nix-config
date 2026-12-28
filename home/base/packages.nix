@@ -15,7 +15,7 @@
     ast-grep
     tree
     htop
-    fastfetch
+    fastfetch-unwrapped # The wrapper pulls in a whole Apple SDK on Darwin.
     rlwrap
 
     # Archives
