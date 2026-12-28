@@ -3,13 +3,7 @@ set ignore-comments
 alias b := build
 alias c := check
 
-local_os := os()
-local_arch := arch()
-local_system := if local_os == "macos" {
-  if local_arch == "aarch64" { "aarch64-darwin" } else { "x86_64-darwin" }
-} else {
-  local_arch + "-linux"
-}
+local_system := arch() + if os() == "macos" { "-darwin" } else { "-linux" }
 local_hostname := `hostname -s`
 default_host := if local_hostname == "chensl-mba" {
   "personal-mba"
@@ -19,8 +13,8 @@ default_host := if local_hostname == "chensl-mba" {
   "work-mini"
 } else if local_hostname == "orb-dev" {
   "orb-dev"
-} else if local_os == "linux" {
-  "linux-dev-" + local_system
+} else if os() == "linux" {
+  "dev@" + local_system
 } else {
   ""
 }
@@ -39,15 +33,11 @@ check:
 eval target=default_host:
   #!/usr/bin/env bash
   set -euo pipefail
-  target="{{target}}"
-  if [[ -z "$target" ]]; then
-    printf >&2 'error: unknown local host %s; pass a target explicitly (e.g. personal-mba, work-mbp, work-mini, linux-dev-x86_64-linux)\n' "{{local_hostname}}"
+  if [[ -z "{{target}}" ]]; then
+    printf >&2 'error: unknown local host %s; pass a target explicitly (e.g. personal-mba, work-mbp, work-mini, dev@x86_64-linux)\n' "{{local_hostname}}"
     exit 1
   fi
-  case "$target" in
-    dev@*) target="linux-dev-${target#dev@}" ;;
-  esac
-  nix eval ".#checks.{{local_system}}.${target}-eval.drvPath" --show-trace
+  nix eval ".#checks.{{local_system}}.{{target}}-eval.drvPath" --show-trace
 
 [group('verify')]
 fmt:
@@ -72,20 +62,15 @@ diff host=default_host: (build host)
 
 [group('system')]
 [macos]
-switch host=default_host:
+switch host=default_host: (eval host)
   #!/usr/bin/env bash
   set -euo pipefail
-  if [[ -z "{{host}}" ]]; then
-    printf >&2 'error: unknown local host %s; pass a host explicitly (e.g. personal-mba, work-mbp, work-mini)\n' "{{local_hostname}}"
-    exit 1
-  fi
   expected=$(nix eval --raw ".#darwinConfigurations.{{host}}.config.networking.hostName")
   actual=$(scutil --get HostName 2>/dev/null || hostname -s)
   if [[ "$actual" != "$expected" ]]; then
     printf >&2 'error: refusing to switch %s on host %s (expected %s)\n' "{{host}}" "$actual" "$expected"
     exit 1
   fi
-  just eval "{{host}}"
   nix build --no-link ".#darwinConfigurations.{{host}}.system"
   sudo darwin-rebuild switch --flake ".#{{host}}"
 
@@ -109,25 +94,12 @@ history:
 [group('system')]
 [linux]
 build target=default_host:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  target="{{target}}"
-  case "$target" in
-    linux-dev-*) target="dev@${target#linux-dev-}" ;;
-  esac
-  home-manager build --flake ".#${target}"
+  home-manager build --flake ".#{{target}}"
 
 [group('system')]
 [linux]
-switch target=default_host:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  target="{{target}}"
-  case "$target" in
-    linux-dev-*) target="dev@${target#linux-dev-}" ;;
-  esac
-  just eval "$target"
-  home-manager switch --flake ".#${target}"
+switch target=default_host: (eval target)
+  home-manager switch --flake ".#{{target}}"
 
 [group('system')]
 [linux]

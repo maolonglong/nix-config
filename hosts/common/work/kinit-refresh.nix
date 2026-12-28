@@ -14,7 +14,6 @@ in {
   launchd.agents.kinit-refresh = {
     enable = true;
     config = {
-      Label = "org.nix-community.home.kinit-refresh";
       ProgramArguments = [
         (lib.getExe kinitRefresh)
         osConfig.age.secrets."kinit-work.env".path

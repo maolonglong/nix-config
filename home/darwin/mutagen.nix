@@ -2,7 +2,6 @@
   launchd.agents.mutagen = {
     enable = true;
     config = {
-      Label = "org.nix-community.home.mutagen";
       ProgramArguments = [
         "${pkgs.mutagen}/bin/mutagen"
         "daemon"

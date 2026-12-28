@@ -1,9 +1,5 @@
-let
-  hostname = "F24PQGGXPJ";
-in {
-  imports = [
-    ../common/work/secrets.nix
-  ];
+{
+  imports = [../common/work/secrets.nix];
 
-  networking.hostName = hostname;
+  networking.hostName = "F24PQGGXPJ";
 }

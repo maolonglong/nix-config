@@ -1,21 +1,20 @@
 {
   inputs,
+  lib,
   myvars,
   ...
-}: let
-  inherit (inputs) mysecrets;
-  mkWorkSecret = file: {
-    file = "${mysecrets}/${file}";
-    owner = myvars.username;
-    mode = "0400";
-  };
-in {
-  age.secrets = {
-    "mise-work.toml" = mkWorkSecret "mise-work.toml.age";
-    "git-work.gitconfig" = mkWorkSecret "git-work.gitconfig.age";
-    "ssh-work.conf" = mkWorkSecret "ssh-work.conf.age";
-    "go-work.env" = mkWorkSecret "go-work.env.age";
-    "kinit-work.env" = mkWorkSecret "kinit-work.env.age";
-    "kinit-work.keytab" = mkWorkSecret "kinit-work.keytab.age";
-  };
+}: {
+  age.secrets =
+    lib.genAttrs [
+      "git-work.gitconfig"
+      "go-work.env"
+      "kinit-work.env"
+      "kinit-work.keytab"
+      "mise-work.toml"
+      "ssh-work.conf"
+    ] (name: {
+      file = "${inputs.mysecrets}/${name}.age";
+      owner = myvars.username;
+      mode = "0400";
+    });
 }

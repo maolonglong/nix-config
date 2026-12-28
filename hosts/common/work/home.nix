@@ -8,7 +8,7 @@
   secrets = osConfig.age.secrets;
 in {
   imports = [
-    (import ./development.nix {secretPath = name: secrets.${name}.path;})
+    (lib.modules.importApply ./development.nix {secretPath = name: secrets.${name}.path;})
     ./atuin.nix
     ./kinit-refresh.nix
   ];

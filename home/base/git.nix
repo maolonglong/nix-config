@@ -3,19 +3,17 @@
   myvars,
   lib,
   ...
-}: let
-  # LazyGit owns the terminal, so Delta cannot query its background over pipes.
-  defaults =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then "/usr/bin/defaults"
-    else if myvars.isOrbStack or false
-    then "/usr/local/bin/macctl run /mnt/mac/usr/bin/defaults"
-    else null;
-in {
+}: {
   programs.delta = {
     enable = true;
     enableGitIntegration = true;
-    package = import ./delta.nix {inherit pkgs defaults;};
+    package = lib.mkDefault (import ./delta.nix {
+      inherit pkgs;
+      defaults =
+        if pkgs.stdenv.hostPlatform.isDarwin
+        then "/usr/bin/defaults"
+        else null;
+    });
   };
 
   home.activation.checkLegacyGitConfig = lib.hm.dag.entryBefore ["writeBoundary"] (builtins.readFile ./check-git-config.sh);
@@ -23,7 +21,7 @@ in {
   home.packages = [pkgs.git-extras];
 
   programs.git = {
-    enable = lib.mkDefault true;
+    enable = true;
     signing.key = lib.mkDefault "80263B1A6D611DE4";
     includes = [
       {

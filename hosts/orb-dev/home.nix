@@ -1,10 +1,13 @@
 {
   lib,
+  myvars,
   pkgs,
   ...
-}: {
+}: let
+  secretPath = name: "${myvars.macSecrets}/${name}";
+in {
   imports = [
-    (import ../common/work/development.nix {secretPath = name: "/mnt/mac/run/agenix/${name}";})
+    (lib.modules.importApply ../common/work/development.nix {inherit secretPath;})
     ../common/work/atuin.nix
     ./kerberos.nix
   ];
@@ -17,16 +20,14 @@
     ncdu
   ];
 
-  home.sessionVariables = {
-    EDITOR = "vim";
-    VISUAL = "vim";
-    GOENV = "/mnt/mac/run/agenix/go-work.env";
-  };
+  home.sessionVariables.GOENV = secretPath "go-work.env";
 
   programs = {
-    git = {
-      settings.user.useConfigOnly = true;
+    delta.package = import ../../home/base/delta.nix {
+      inherit pkgs;
+      defaults = "/usr/local/bin/macctl run /mnt/mac/usr/bin/defaults";
     };
+    git.settings.user.useConfigOnly = true;
     ssh.settings."github.com".HostKeyAlias = "github.com";
     mise.globalConfig.tools = {
       go = "1.27";

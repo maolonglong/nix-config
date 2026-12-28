@@ -3,6 +3,8 @@
   lib,
   ...
 }: {
+  imports = [../ssh.nix];
+
   programs = {
     git = {
       signing.key = null;
@@ -14,18 +16,12 @@
     };
 
     ssh = {
-      enable = true;
-      enableDefaultConfig = false;
       includes = [
         (secretPath "ssh-work.conf")
         "~/.ssh/config.local"
       ];
       settings = {
         "github.com" = {
-          HostName = "ssh.github.com";
-          Port = 443;
-          User = "git";
-          AddressFamily = "inet";
           ServerAliveInterval = 60;
           ServerAliveCountMax = 30;
           StrictHostKeyChecking = "yes";
@@ -33,16 +29,6 @@
         "*" = {
           GSSAPIAuthentication = true;
           GSSAPIDelegateCredentials = false;
-          ForwardAgent = false;
-          AddKeysToAgent = "no";
-          Compression = false;
-          ServerAliveInterval = 0;
-          ServerAliveCountMax = 3;
-          HashKnownHosts = false;
-          UserKnownHostsFile = "~/.ssh/known_hosts";
-          ControlMaster = "no";
-          ControlPath = "~/.ssh/master-%r@%n:%p";
-          ControlPersist = "no";
         };
       };
     };

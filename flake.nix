@@ -64,7 +64,7 @@
     ];
     forAllSystems = lib.genAttrs supportedSystems;
 
-    mkDarwin = name: {profile ? name, ...}: let
+    mkDarwin = name: {profile ? name}: let
       myvars = import ./hosts/${profile}/vars.nix;
       specialArgs = {inherit inputs myvars;};
     in
@@ -101,21 +101,23 @@
         ];
       };
 
-    # A standalone Linux Home Manager host is `hosts/<name>/`: `vars.nix` and `home.nix`.
-    mkLinuxHome = name: linuxSystem: let
-      myvars = import ./hosts/${name}/vars.nix;
-      linuxPkgs = import nixpkgs {
-        system = linuxSystem;
-        config.allowUnfree = true;
-      };
+    # A standalone Linux Home Manager host is `hosts/<host>/`: `vars.nix` and `home.nix`.
+    mkLinuxHome = name: {
+      host ? name,
+      system,
+    }: let
+      myvars = import ./hosts/${host}/vars.nix;
     in
       home-manager.lib.homeManagerConfiguration {
-        pkgs = linuxPkgs;
+        pkgs = import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        };
         extraSpecialArgs = {inherit inputs myvars;};
         modules = [
           ./home/base
           ./home/linux
-          ./hosts/${name}/home.nix
+          ./hosts/${host}/home.nix
           {
             home = {
               inherit (myvars) username;
@@ -162,10 +164,7 @@
     };
 
     linuxHomes = {
-      orb-dev = {
-        host = "orb-dev";
-        system = "aarch64-linux";
-      };
+      orb-dev.system = "aarch64-linux";
       "dev@x86_64-linux" = {
         host = "linux-dev";
         system = "x86_64-linux";
@@ -178,7 +177,7 @@
   in {
     darwinConfigurations = lib.mapAttrs mkDarwin darwinHosts;
 
-    homeConfigurations = lib.mapAttrs (_: cfg: mkLinuxHome cfg.host cfg.system) linuxHomes;
+    homeConfigurations = lib.mapAttrs mkLinuxHome linuxHomes;
 
     checks = forAllSystems (system: let
       pkgs = nixpkgs.legacyPackages.${system};
@@ -192,15 +191,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       default = pkgs.mkShell {
-        packages = with pkgs; [
-          alejandra
-          deadnix
-          gitleaks
-          nil
-          statix
-          taplo
-          typos
-        ];
+        packages = [pkgs.nil] ++ preCommitChecks.${system}.enabledPackages;
         inherit (preCommitChecks.${system}) shellHook;
       };
     });

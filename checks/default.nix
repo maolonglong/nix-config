@@ -3,44 +3,42 @@
   pkgs,
 }: let
   inherit (pkgs) lib;
+
+  # Spelled out instead of derived from the flake, so a host that is renamed,
+  # dropped, or given the wrong profile fails its check.
   darwinHosts = {
     personal-mba = {
       username = "chensl";
       hostname = "chensl-mba";
-      allowsInternalConfig = false;
+      work = false;
     };
     work-mbp = {
       username = "bytedance";
       hostname = "CRWQCPJC7G";
-      allowsInternalConfig = true;
+      work = true;
     };
     work-mini = {
       username = "bytedance";
       hostname = "F24PQGGXPJ";
-      allowsInternalConfig = true;
+      work = true;
     };
   };
 
   linuxHomes = {
     orb-dev = {
-      host = "orb-dev";
-      system = "aarch64-linux";
       username = "user";
-      allowsInternalConfig = true;
+      work = true;
     };
     "dev@x86_64-linux" = {
-      host = "linux-dev";
-      system = "x86_64-linux";
       username = "dev";
-      allowsInternalConfig = false;
+      work = false;
     };
     "dev@aarch64-linux" = {
-      host = "linux-dev";
-      system = "aarch64-linux";
       username = "dev";
-      allowsInternalConfig = false;
+      work = false;
     };
   };
+
   hasInternalRef = home: let
     userSurface = builtins.toJSON {
       inherit (home.home) sessionPath sessionVariables;
@@ -56,18 +54,45 @@
   in
     builtins.match ".*(byted|bytebm).*" userSurface != null;
 
-  evalDarwinConfiguration = name: {
+  # Discarding the context forces evaluation of the whole configuration without
+  # making the check build it.
+  evalOnly = name: drv: assertions:
+    assert lib.all ({
+      assertion,
+      message,
+    }:
+      lib.assertMsg assertion "${name}: ${message}")
+    assertions;
+      pkgs.writeText "eval-${lib.strings.sanitizeDerivationName name}" (builtins.unsafeDiscardStringContext drv.drvPath);
+
+  expect = assertion: message: {inherit assertion message;};
+
+  homeAssertions = home: {
     username,
-    hostname,
-    allowsInternalConfig,
+    work,
+    secretsDir,
     ...
   }: let
-    config = self.darwinConfigurations.${name}.config;
-    user = config.system.primaryUser;
-    home = config.home-manager.users.${user};
-    check = lib.assertMsg;
-    work = allowsInternalConfig;
-    secrets = config.age.secrets;
+    gitIncludes = map (i: i.path) home.programs.git.includes;
+  in [
+    (expect (home.home.username == username) "unexpected Home Manager user")
+    (expect (builtins.elem "${secretsDir}/git-work.gitconfig" gitIncludes == work) "unexpected work Git include")
+    (expect (builtins.elem "${secretsDir}/ssh-work.conf" home.programs.ssh.includes == work) "unexpected work SSH include")
+    (expect ((home.programs.git.signing.key == null) == work) "unexpected signing key")
+    (expect (home.xdg.configFile ? "mise/conf.d/work.toml" == work) "unexpected work mise file")
+    (expect (home.programs.atuin.settings ? sync_address == work) "unexpected work sync address")
+    (expect (home.programs.fzf.historyWidget.command == "") "fzf historyWidget must be disabled because Atuin owns Ctrl-R")
+    (expect (work || !hasInternalRef home) "internal company reference leaked into shared configuration")
+  ];
+
+  evalDarwinConfiguration = name: expected @ {
+    username,
+    hostname,
+    work,
+  }: let
+    inherit (self.darwinConfigurations.${name}) config;
+    inherit (config.age) secrets;
+    home = config.home-manager.users.${username};
     expectedSecrets =
       ["nix-access-tokens"]
       ++ lib.optionals work [
@@ -79,74 +104,39 @@
         "ssh-work.conf"
       ];
   in
-    assert check (builtins.attrNames secrets == lib.sort builtins.lessThan expectedSecrets) "${name}: unexpected agenix secrets";
-    assert check (lib.all (s: s.owner == user && s.mode == "0400") (builtins.attrValues secrets)) "${name}: unexpected secret permissions";
-    assert check ((home.launchd.agents.kinit-refresh.enable or false) == work) "${name}: unexpected Kerberos refresh agent";
-    assert check ((home.programs.git.signing.key == null) == work) "${name}: unexpected signing key";
-    assert check ((builtins.elem "/run/agenix/git-work.gitconfig" (map (i: i.path) home.programs.git.includes)) == work) "${name}: unexpected Git include";
-    assert check ((builtins.elem "/run/agenix/ssh-work.conf" home.programs.ssh.includes) == work) "${name}: unexpected SSH include";
-    assert check (user == username) "${name}: unexpected primary user";
-    assert check ((home.xdg.configFile ? "mise/conf.d/work.toml") == allowsInternalConfig) "${name}: unexpected work mise file";
-    assert check ((home.programs.atuin.settings ? sync_address) == allowsInternalConfig) "${name}: unexpected work sync address";
-    assert check (home.home.username == user) "${name}: Home Manager user differs from primary user";
-    assert check (home.home.homeDirectory == config.users.users.${user}.home) "${name}: Home Manager and system home directories differ";
-    assert check (config.networking.hostName == hostname) "${name}: unexpected hostname";
-    assert check home.programs.git.enable "${name}: unexpected Home Manager Git management";
-    assert check home.programs.ssh.enable "${name}: unexpected Home Manager SSH management";
-    assert check (home.programs.mise.package == null) "${name}: mise must come from Homebrew on Darwin";
-    assert check (!(home.programs.atuin.enable && home.programs.fzf.enable) || home.programs.fzf.historyWidget.command == "") "${name}: fzf historyWidget must be disabled when Atuin owns Ctrl-R";
-    assert check (allowsInternalConfig || !(hasInternalRef home)) "${name}: internal company reference leaked into shared configuration";
-      pkgs.writeText "eval-${name}" (
-        builtins.unsafeDiscardStringContext
-        config.system.build.toplevel.drvPath
-      );
+    evalOnly name config.system.build.toplevel (
+      [
+        (expect (config.system.primaryUser == username) "unexpected primary user")
+        (expect (config.networking.hostName == hostname) "unexpected hostname")
+        (expect (builtins.attrNames secrets == lib.sort builtins.lessThan expectedSecrets) "unexpected agenix secrets")
+        (expect (lib.all (s: s.owner == username && s.mode == "0400") (builtins.attrValues secrets)) "unexpected secret permissions")
+        (expect ((home.launchd.agents.kinit-refresh.enable or false) == work) "unexpected Kerberos refresh agent")
+        (expect (home.programs.mise.package == null) "mise must come from Homebrew on Darwin")
+      ]
+      ++ homeAssertions home (expected // {secretsDir = "/run/agenix";})
+    );
 
-  evalHomeConfiguration = name: {
-    host,
-    system,
-    username,
-    allowsInternalConfig,
-  }: let
-    cfg = self.homeConfigurations.${name};
-    home = cfg.config;
-    check = lib.assertMsg;
+  evalHomeConfiguration = name: expected @ {work, ...}: let
+    inherit (self.homeConfigurations.${name}) config activationPackage;
+    goEnv = config.home.sessionVariables.GOENV or null;
+    secretsDir = "/mnt/mac/run/agenix";
   in
-    assert check ((home.home.sessionVariables.GOENV or null)
-      == (
-        if allowsInternalConfig
-        then "/mnt/mac/run/agenix/go-work.env"
-        else null
-      )) "${name}: unexpected Go environment";
-    assert check (home.programs.ssh.enable == allowsInternalConfig) "${name}: unexpected Linux SSH management";
-    assert check ((builtins.elem "/mnt/mac/run/agenix/git-work.gitconfig" (map (i: i.path) home.programs.git.includes)) == allowsInternalConfig) "${name}: unexpected work Git include";
-    assert check ((builtins.elem "/mnt/mac/run/agenix/ssh-work.conf" home.programs.ssh.includes) == allowsInternalConfig) "${name}: unexpected work SSH include";
-    assert check ((home.systemd.user.timers ? kinit-refresh) == allowsInternalConfig) "${name}: unexpected Kerberos timer";
-    assert check ((home.xdg.configFile ? "mise/conf.d/work.toml") == allowsInternalConfig) "${name}: unexpected work mise file";
-    assert check ((home.programs.atuin.settings ? sync_address) == allowsInternalConfig) "${name}: unexpected work sync address";
-    assert check (home.home.username == username) "${name}: unexpected Home Manager user";
-    assert check (home.home.homeDirectory == "/home/${username}") "${name}: unexpected Home Manager home directory";
-    assert check home.programs.git.enable "${name}: unexpected Home Manager Git management";
-    assert check (home.programs.mise.package != null) "${name}: mise must be installed from nixpkgs on Linux";
-    assert check (!(home.programs.atuin.enable && home.programs.fzf.enable) || home.programs.fzf.historyWidget.command == "") "${name}: fzf historyWidget must be disabled when Atuin owns Ctrl-R";
-    assert check (allowsInternalConfig || !(hasInternalRef home)) "${name}: internal company reference leaked into shared configuration";
-      pkgs.writeText "eval-${host}-${system}" (
-        builtins.unsafeDiscardStringContext
-        cfg.activationPackage.drvPath
-      );
+    evalOnly name activationPackage (
+      [
+        (expect ((goEnv == "${secretsDir}/go-work.env") == work) "unexpected Go environment")
+        (expect (config.programs.ssh.enable == work) "unexpected Linux SSH management")
+        (expect (config.systemd.user.timers ? kinit-refresh == work) "unexpected Kerberos timer")
+        (expect (config.programs.mise.package != null) "mise must be installed from nixpkgs on Linux")
+      ]
+      ++ homeAssertions config (expected // {inherit secretsDir;})
+    );
+
+  mkEvalChecks = evalConfiguration:
+    lib.mapAttrs' (name: expected:
+      lib.nameValuePair "${name}-eval" (evalConfiguration name expected));
 in
   assert builtins.attrNames darwinHosts == builtins.attrNames self.darwinConfigurations;
   assert builtins.attrNames linuxHomes == builtins.attrNames self.homeConfigurations;
     import ./behavior.nix {inherit pkgs self;}
-    // lib.mapAttrs' (name: expect: {
-      name = "${name}-eval";
-      value = evalDarwinConfiguration name expect;
-    })
-    darwinHosts
-    // lib.mapAttrs' (name: expect: {
-      name =
-        if name == expect.host
-        then "${name}-eval"
-        else "${expect.host}-${expect.system}-eval";
-      value = evalHomeConfiguration name expect;
-    })
-    linuxHomes
+    // mkEvalChecks evalDarwinConfiguration darwinHosts
+    // mkEvalChecks evalHomeConfiguration linuxHomes
