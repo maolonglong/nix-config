@@ -16,6 +16,15 @@
     reattach = true;
   };
 
+  # Home Manager routes github.com through ssh.github.com:443, and work hosts
+  # check host keys strictly, so a Mac that only trusts github.com would lose
+  # access to the private flake input after its first activation.
+  # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+  programs.ssh.knownHosts."github.com" = {
+    extraHostNames = ["[ssh.github.com]:443"];
+    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+  };
+
   # Defense in depth if macOS Remote Login (sshd) is ever enabled.
   environment.etc."ssh/sshd_config.d/200-disable-password-auth.conf".text = ''
     PasswordAuthentication no
