@@ -26,3 +26,8 @@ for i in 1 2 3 4; do
   if FAIL=unknown bash "$1"; then exit 1; fi
 done
 test "$(wc -l < calls)" -eq 6
+# A usable ticket, such as one from a manual kinit-work, lifts the pause.
+RENEW=0 bash "$1"
+test ! -e rejected-key
+bash "$1"
+test "$(wc -l < calls)" -eq 7

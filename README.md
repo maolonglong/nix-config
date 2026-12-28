@@ -50,7 +50,8 @@ Mac recipients, update the mysecrets input and activate the Mac, then run
 digest. An authentication rejection pauses keytab logins immediately.
 Unclassified failures pause after three attempts. Network failures retry
 on the next timer tick. To recover manually
-run `kinit-work` inside Debian. After replacing the keytab, run
+run `kinit-work` inside Debian. The next check sees the working ticket and
+resumes keytab logins. After replacing the keytab, run
 `systemctl --user start kinit-refresh.service` to check immediately.
 
 Debian supplies Zsh, Nix and the native compiler. Home Manager supplies

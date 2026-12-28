@@ -2,8 +2,12 @@ set -euo pipefail
 export LC_ALL=C
 umask 077
 
-# Keep usable tickets and renew only within three hours of expiry.
+blocked="$STATE_DIRECTORY/rejected-key"
+
+# Keep usable tickets and renew only within three hours of expiry. A usable
+# ticket after a rejection means someone logged in manually, so lift the pause.
 if krenew -H 180 >/dev/null 2>&1; then
+  rm -f "$blocked"
   exit 0
 fi
 
@@ -19,7 +23,6 @@ done
 # agenix can replace the inode even when the encrypted file is unchanged.
 stamp=$KEYTAB_VERSION
 [[ "$stamp" =~ ^[a-f0-9]{64}$ ]] || exit 1
-blocked="$STATE_DIRECTORY/rejected-key"
 failures=0
 if [[ -s "$blocked" ]]; then
   read -r previous attempts < "$blocked"
