@@ -1,4 +1,10 @@
 {
+  # Weekly, with the same retention as `just gc`.
+  nix.gc = {
+    automatic = true;
+    options = "--delete-older-than 7d";
+  };
+
   nix.settings = {
     experimental-features = [
       "nix-command"
