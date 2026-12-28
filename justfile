@@ -19,6 +19,10 @@ default_host := if local_hostname == "chensl-mba" {
   ""
 }
 
+# orb-dev runs on work-mini. Other Macs reach it through the `mini-orb` alias in
+# ~/.ssh/config.local.
+orb_ssh := if default_host == "work-mini" { "orb-dev@orb" } else { "mini-orb" }
+
 [private]
 default:
   just --list
@@ -160,7 +164,7 @@ lint:
   check_tool gitleaks dir --redact
   exit "$status"
 
-# Create the Debian machine and activate the published configuration.
+# Run on the Mac that hosts the machine. Create it and activate the published configuration.
 [macos]
 [group('orb')]
 orb-create:
@@ -175,13 +179,13 @@ orb-bootstrap:
   orb -m orb-dev bash -ec 'cd ~/code/nix-config && nix build .#homeConfigurations.orb-dev.activationPackage && ./result/activate'
   orb -m orb-dev zsh -lc 'cd ~/code/nix-config && just tools'
 
-# Pull published changes without merging divergent histories.
+# Pull published changes into orb-dev without merging divergent histories.
 [macos]
 [group('orb')]
 orb-sync:
-  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && git pull --ff-only && bash hosts/orb-dev/doctor.sh preflight && just sync'
+  ssh {{orb_ssh}} "zsh -lc 'cd ~/code/nix-config && git pull --ff-only && bash hosts/orb-dev/doctor.sh preflight && just sync'"
 
 [group('orb')]
 [macos]
 orb-doctor:
-  orb -m orb-dev zsh -lc 'cd ~/code/nix-config && bash hosts/orb-dev/doctor.sh'
+  ssh {{orb_ssh}} "zsh -lc 'cd ~/code/nix-config && bash hosts/orb-dev/doctor.sh'"

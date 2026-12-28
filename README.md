@@ -28,16 +28,19 @@ On work Macs, initialize Kerberos with `kinit --keychain` in the login session.
 
 ## OrbStack on Apple Silicon
 
-From a work Mac with OrbStack and a GitHub SSH agent, run `just orb-create`.
+The machine runs on `work-mini`. On that Mac, with OrbStack and a GitHub SSH
+agent, run `just orb-create`.
 This creates a trusted Debian 13 arm64 machine named `orb-dev` with the
 default user `user`. OrbStack shares Mac files and forwards the SSH agent.
 The bootstrap clones the published repository into `/home/user/code/nix-config`.
 Use `just orb-bootstrap` to retry initialization on an existing machine.
 
-Enter with `ssh orb-dev@orb` and keep Linux projects under `~/code`.
+Enter with `ssh orb-dev@orb` on `work-mini`. Other Macs need a `mini-orb`
+alias in `~/.ssh/config.local` that jumps through it. Keep Linux projects
+under `~/code`.
 Git, SSH, Go and mise use the Mac's agenix files through the OrbStack
-mount. The work Mac must have an active agenix generation and a readable
-`/etc/krb5.conf`. Activate the work Mac first so agenix supplies the current keytab. When
+mount. `work-mini` must have an active agenix generation and a readable
+`/etc/krb5.conf`. Activate it first so agenix supplies the current keytab. When
 upgrading an existing machine, rerun `just orb-bootstrap` to install kstart.
 The Debian user timer checks on startup and every 30 minutes. It leaves
 tickets with at least three hours remaining alone, tries renewal first,
@@ -45,7 +48,7 @@ then uses the mounted keytab to acquire a fresh ticket if necessary.
 Verify with `klist -s` and `systemctl --user status kinit-refresh.timer`.
 
 After a password change, replace `kinit-work.keytab.age` for the two work
-Mac recipients, update the mysecrets input and activate the Mac, then run
+Mac recipients, update the mysecrets input and activate `work-mini`, then run
 `just orb-sync`. The timer identifies a replacement by the locked ciphertext
 digest. An authentication rejection pauses keytab logins immediately.
 Unclassified failures pause after three attempts. Network failures retry
@@ -56,9 +59,9 @@ resumes keytab logins. After replacing the keytab, run
 
 Debian supplies Zsh, Nix and the native compiler. Home Manager supplies
 shell configuration and CLI tools. mise installs Go, Node and agent CLIs.
-After pushing changes, run `just orb-sync` on the Mac to fast-forward the
+After pushing changes, run `just orb-sync` on any work Mac to fast-forward the
 Linux checkout and run `just sync`. For local edits run `just sync` in the
-Linux checkout directly. Run `just orb-doctor` on the Mac to check the mount,
+Linux checkout directly. Run `just orb-doctor` the same way to check the mount,
 login and non-interactive shells, ticket, timer and Atuin tunnel.
 
 ## First Linux activation on other hosts
